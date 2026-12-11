@@ -1265,9 +1265,9 @@ function sfNeu(){
       <div class="sf-fotos">${SF.fotos.map((f,i)=>`<div class="sf-foto"><img src="data:image/jpeg;base64,${f}" alt="Foto ${i+1}"><button data-sf="fotoweg" data-i="${i}" aria-label="Foto entfernen">✕</button></div>`).join("")}
         <label class="sf-add">📷<span>Foto</span><input type="file" accept="image/*" capture="environment" data-sffile hidden></label>
         <label class="sf-add">🖼<span>Galerie</span><input type="file" accept="image/*" multiple data-sffile hidden></label></div>
-      <p class="tiny muted" style="margin-top:6px">Bis zu 8 Fotos. Ohne Foto erstellt die KI Aufgaben nur aus dem Thema.</p></div>
+      <p class="tiny muted" style="margin-top:6px">Bis zu 8 Fotos – die App schickt sie in Teilen zu je ${SF.fach==="englisch"?2:3}. Ohne Foto erstellt die KI Aufgaben nur aus dem Thema.</p></div>
     ${SF.err?`<p class="err">${esc(SF.err)}</p>`:""}
-    <button class="btn" data-sf="lesen" ${SF.busy?"disabled":""}>${SF.busy?`<span class="spin"></span> Die KI liest … das dauert bis zu einer Minute`:"✨ Aufgaben vorschlagen lassen"}</button>
+    <button class="btn" data-sf="lesen" ${SF.busy?"disabled":""}>${SF.busy?`<span class="spin"></span> Die KI liest${SF.prog?" – "+SF.prog:""} … je Teil bis zu einer Minute`:"✨ Aufgaben vorschlagen lassen"}</button>
   </div></div>`;
 }
 /* Prüfen und bearbeiten: jedes Feld ist direkt änderbar */
@@ -1354,14 +1354,23 @@ async function sfClick(b){
     if(!SF.fotos.length&&!SF.thema.trim()&&!SF.notiz.trim()){SF.err="Bitte ein Foto aufnehmen oder ein Thema eintragen.";render();return true;}
     SF.busy=true;SF.err=null;render();
     try{const tgt=SF.target?S.sets.find(x=>x.id===SF.target):null;
-      const r=await FS.fn("lernstoff-foto",{fach:SF.fach,thema:SF.thema,notiz:SF.notiz,test:!!SF.test,bilder:SF.fotos.map(d=>({typ:"image/jpeg",daten:d}))});
-      const items=(r.aufgaben||[]).map(x=>Object.assign({id:newId()},x));
+      /* Viele Fotos in Teilen schicken (Englisch je 2, sonst je 3), sonst wird die KI-Antwort zu lang */
+      const per=SF.fach==="englisch"?2:3,parts=[];for(let k=0;k<SF.fotos.length;k+=per)parts.push(SF.fotos.slice(k,k+per));if(!parts.length)parts.push([]);
+      const r={aufgaben:[],titel:"",erkannt:[],hinweis:[],verworfen:0},fail=[];
+      for(let k=0;k<parts.length;k++){
+        SF.prog=parts.length>1?`Teil ${k+1} von ${parts.length}`:"";render();
+        try{const x=await FS.fn("lernstoff-foto",{fach:SF.fach,thema:SF.thema,notiz:SF.notiz,test:!!SF.test,teil:k+1,teile:parts.length,bilder:parts[k].map(d=>({typ:"image/jpeg",daten:d}))});
+          r.aufgaben.push(...(x.aufgaben||[]));r.titel=r.titel||x.titel;if(x.erkannt)r.erkannt.push(x.erkannt);if(x.hinweis)r.hinweis.push(x.hinweis);r.verworfen+=x.verworfen||0;}
+        catch(e){if(parts.length===1)throw e;fail.push(k+1);r.hinweis.push(`Teil ${k+1} (Fotos ${k*per+1}–${k*per+parts[k].length}) ging nicht: ${e.message} Diese Fotos bitte danach mit „Seite dazu“ nochmal einlesen.`);}
+      }
+      SF.prog="";r.erkannt=r.erkannt.join(" ");r.hinweis=r.hinweis.join(" ");
+      const items=r.aufgaben.map(x=>Object.assign({id:newId()},x));
       if(!items.length){SF.err=r.hinweis||"Die KI hat keine passenden Aufgaben gefunden. Anderes Foto oder genaueres Thema versuchen?";}
       else{SF.draft=tgt?{id:tgt.id,fach:tgt.fach,titel:tgt.titel,test:tgt.test_date||"",items:JSON.parse(JSON.stringify(tgt.data.items||[])).concat(items),erkannt:r.erkannt,hinweis:r.hinweis,verworfen:r.verworfen,neu:items.length}
           :{fach:SF.fach,titel:r.titel||SF.thema||FACH[SF.fach].n,test:SF.test,items,erkannt:r.erkannt,hinweis:r.hinweis,verworfen:r.verworfen};
         SF.mode="pruefen";SF.showErr=false;SF.fotos=[];}
     }catch(e){SF.err=navigator.onLine===false||e instanceof TypeError?"Gerade kein Internet.":e.message;}
-    SF.busy=false;render();scrollTo(0,0);}
+    SF.busy=false;SF.prog="";render();scrollTo(0,0);}
   else if(a==="speichern"){
     D.items=sfToItems(D.items);const bad=D.items.map(sfCheck);
     if(bad.some(Boolean)){SF.showErr=true;SF.err=`Bitte ${bad.filter(Boolean).length} markierte Aufgabe(n) korrigieren oder löschen.`;render();const c=document.querySelector(".sf-card.bad");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});return true;}
