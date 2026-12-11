@@ -36,3 +36,12 @@ Wenn sich Rechenbereiche oder Stufen in Lern-Match ändern, die Tabellen `SKILLS
 ## Anmeldung
 
 Gleiche Anmeldung wie in den Apps (`familie-sync.js`, gemeinsamer Browserspeicher unter thmsbauer1.github.io). Diese Kopie hat zusätzlich `FS.rest()` für lesende Abfragen; die Datei kann so auch in die anderen Repos übernommen werden.
+
+## Stoff einpflegen (nur Eltern)
+
+- Neuer Bereich „Stoff“: Fach wählen, optional Thema, Testtermin und Hinweis an die KI, Fotos der Seiten aufnehmen (bis 8, werden vorher auf 1600 px verkleinert).
+- Die Edge Function `lernstoff-foto` (Quelle in `lern-match/supabase/functions/lernstoff-foto/`) schlägt Aufgaben vor: Deutsch als Auswahlfrage, Lückenwort, Fehlerwort oder Groß/klein; Englisch als Vokabeln mit Beispielsatz und Merkhilfe; Mathe als Rechenaufgabe (ganze Zahl) oder Auswahl. Uneindeutige Vorschläge sortiert die Funktion selbst aus. 30 Lesungen pro Person und Tag.
+- Jede Aufgabe ist vor dem Speichern änderbar; Fehler (leere Antwort, keine richtige markiert, Lösung keine ganze Zahl) werden markiert.
+- Gespeichert wird in `learn_sets` (je Lernpaket: Fach, Titel, Testtermin, Aufgaben mit festen Kennungen). Lesen dürfen alle in der Familie, ändern wer es angelegt hat oder ein Elternteil, löschen nur Eltern. Archivierte Pakete kommen in Lern-Match nicht mehr dran.
+- Die Liste zeigt anstehende Tests zuerst und je Paket, wie viel davon bei Philip sitzt, mit seinen falschen Antworten. „Seite dazu“ hängt weitere Fotos an ein Paket an.
+- Für Philip ist der Bereich noch ausgeblendet. Später soll er seinen Stoff selbst einpflegen (Idee: Prüfen als Detektivarbeit).

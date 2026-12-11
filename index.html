@@ -298,6 +298,26 @@ button.fox-say{background:none;border:0;padding:0;width:100%;cursor:pointer;colo
 .spin{display:inline-block;width:18px;height:18px;border:2px solid var(--line);border-top-color:var(--court);border-radius:50%;animation:sp 1s linear infinite;vertical-align:middle}
 @keyframes sp{to{transform:rotate(360deg)}}
 @media (max-width:420px){.grid3{gap:8px}.tile{padding:10px 9px}.tile .big{font-size:1.35rem}}
+/* Stoff einpflegen */
+.tabs .in{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.tabs button[hidden]{display:none}
+.sf-set{padding:12px 14px}.sf-set+.sf-set{margin-top:10px}
+.sf-head{display:flex;gap:12px;align-items:center;width:100%;background:none;border:0;padding:0;cursor:pointer;text-align:left}
+.sf-em{font-size:1.5rem;flex:none}
+.sf-bar{margin-top:10px;flex:none;width:100%}
+.sf-fotos{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sf-foto{position:relative;width:78px;height:98px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.sf-foto img{width:100%;height:100%;object-fit:cover;display:block}
+.sf-foto button{position:absolute;top:3px;right:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:.8rem;cursor:pointer}
+.sf-add{width:78px;height:98px;border:1.5px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:1.4rem;cursor:pointer;color:var(--muted)}
+.sf-add span{font-size:.72rem;font-weight:600}
+.sf-card{margin-top:10px;padding:12px}.sf-card>*+*{margin-top:8px}
+.sf-card.bad{border-color:var(--warn);background:var(--warn-soft)}
+.sf-card .inp{padding:9px 10px;font-size:.95rem}
+.sf-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.sf-opt{display:flex;gap:8px;align-items:center;margin-top:6px}
+.sf-opt input[type=radio]{width:22px;height:22px;flex:none;accent-color:var(--good)}
+.sf-x{background:none;border:0;font-size:1rem;cursor:pointer;color:var(--muted);padding:4px 6px;flex:none}
 </style>
 </head>
 <body>
@@ -307,6 +327,7 @@ button.fox-say{background:none;border:0;padding:0;width:100%;cursor:pointer;colo
   <button data-tab="manifest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/></svg>Manifest</button>
   <button data-tab="heute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span data-l="heute">Überblick</span></button>
   <button data-tab="aufgaben"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2z"/><path d="M8 7h6M8 11h6"/></svg>Aufgaben</button>
+  <button data-tab="stoff"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Stoff</button>
   <button data-tab="entwicklung"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16l4-5 4 3 6-8"/></svg>Entwicklung</button>
 </div></nav>
 
@@ -1156,10 +1177,11 @@ function lwClick(b){
   if(d.edUp&&S.edit){const [k,i]=d.edUp.split("|"),a=S.edit.draft[k],j=+i;if(j>0)[a[j-1],a[j]]=[a[j],a[j-1]];render();return true;}
   return false;
 }
-document.addEventListener("input",e=>{
+document.addEventListener("input",e=>{if(sfInput(e))return;
   const el=e.target;if(!S.edit||!el.dataset||!el.dataset.ed)return;const p=el.dataset.ed.split("|");
   if(p[0]==="note")S.edit.note=el.value;else if(p[0]==="t")S.edit.draft[p[1]]=el.value;else S.edit.draft[p[0]][+p[1]][p[2]]=el.value;
 });
+document.addEventListener("change",e=>{sfChange(e);});
 document.addEventListener("submit",e=>{
   const f=e.target;
   if(f.id==="spur-form"){e.preventDefault();const t=document.getElementById("spur-text").value.trim();if(t){S.spurDraft="";noteAdd("spur",(S.spurCat||"schule")+"::"+t);}return;}
@@ -1176,12 +1198,208 @@ const DE_KIDTIPS={doppel:"Sprich das Wort langsam. Ist der Selbstlaut kurz (Pupp
 
 
 /* ---------- Gerüst ---------- */
+/* ---------- Stoff: neuen Lernstoff selbst einpflegen ----------
+   Foto der Buch- oder Heftseite (oder nur ein Thema) → Edge Function lernstoff-foto macht einen Vorschlag →
+   ein Elternteil prüft und ändert jede Aufgabe → gespeichert in learn_sets. Lern-Match lädt den Stoff beim nächsten Öffnen
+   (familien-stoff.js). Steht ein Testtermin dabei, kommt der Stoff bis dahin bevorzugt dran. */
+const FACH={deutsch:{n:"Deutsch",em:"✏️",c:"d"},englisch:{n:"Englisch",em:"🇬🇧",c:"e"},mathe:{n:"Mathe",em:"🔢",c:"m"}};
+const TYPN={frage:"Auswahlfrage",luecke:"Lückenwort",fehlerwort:"Fehlerwort finden",gross:"Groß oder klein",zahl:"Rechenaufgabe",vokabel:"Vokabel"};
+const SF={mode:"list",fach:"deutsch",thema:"",notiz:"",test:"",fotos:[],busy:false,err:null,draft:null,open:null,msg:null};
+const newId=()=>Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const sfSets=()=>(S.sets||[]).filter(s=>!s.archived);
+const fDate=d=>new Date(d+"T12:00:00").toLocaleDateString("de-DE",{weekday:"short",day:"numeric",month:"numeric"});
+const daysTo=d=>Math.round((new Date(d+"T12:00:00")-new Date(today()+"T12:00:00"))/864e5);
+const inDays=d=>{const n=daysTo(d);return n<0?"vorbei":n===0?"heute":n===1?"morgen":"in "+n+" Tagen";};
+const memberName=id=>((S.members||[]).find(m=>m.id===id)||{}).display_name||"";
+/* Stand eines Lernpakets in Lern-Match: "sitzt" = zweimal richtig und zuletzt richtig (Englisch: ab Box 2, wie beim Vokabeltest) */
+function itemState(fach,x){const lm=LM()||{},id="s-"+x.id;
+  if(fach==="englisch"){const s=(lm.en||{})[id];return {seen:!!s,ok:!!s&&(s.box||0)>=2,bad:!!s&&(s.miss||0)>0&&(s.box||0)<2,s};}
+  const s=(fach==="deutsch"?lm.de:lm.bu||{})||{},t=s[id];return {seen:!!t,ok:!!t&&t.ok>=2&&t.last!==false,bad:!!t&&t.last===false,s:t};}
+function setStand(s){const it=(s.data&&s.data.items)||[];let ok=0,seen=0,bad=0;it.forEach(x=>{const st=itemState(s.fach,x);if(st.ok)ok++;if(st.seen)seen++;if(st.bad)bad++;});return {n:it.length,ok,seen,bad};}
+function itemShow(fach,x){
+  if(x.typ==="vokabel")return `<b>${esc((x.en||[]).join(" / "))}</b> <span class="muted">– ${esc(x.de)}</span>${x.satz_en?`<div class="tiny muted">${esc(x.satz_en.replace(/\*/g,""))}</div>`:""}`;
+  if(x.typ==="zahl")return `${esc(x.frage)} → <span class="ans">${esc(x.loesung)}${x.einheit?" "+esc(x.einheit):""}</span>`;
+  if(x.typ==="luecke"){const i=x.wort.indexOf(x.buchstaben);return `Lückenwort: ${esc(x.wort.slice(0,i))}<span class="ans">${esc(x.buchstaben)}</span>${esc(x.wort.slice(i+x.buchstaben.length))} <span class="tiny muted">(Auswahl: ${esc(x.optionen.join(" / "))})</span>`;}
+  if(x.typ==="fehlerwort")return `${esc(x.optionen.join(" · "))} → falsch: <s>${esc(x.optionen[x.richtig])}</s>, richtig: <span class="ans">${esc(x.korrektur)}</span>`;
+  if(x.typ==="gross")return `${esc(x.frage)} → <span class="ans">${esc(x.optionen[x.richtig])}</span> groß`;
+  return `${esc(x.frage)}<div>${(x.optionen||[]).map((o,i)=>`<span class="opt ${i===x.richtig?"right":""}">${esc(o)}</span>`).join("")}</div>`;
+}
+
+function vStoff(){
+  if(SF.mode==="neu")return sfNeu();
+  if(SF.mode==="pruefen")return sfPruefen();
+  const sets=sfSets(),tests=sets.filter(s=>s.test_date&&daysTo(s.test_date)>=0).sort((a,b)=>a.test_date<b.test_date?-1:1);
+  const rest=sets.filter(s=>!tests.includes(s));
+  const row=s=>{const st=setStand(s),F=FACH[s.fach],open=SF.open===s.id;
+    return `<div class="card sf-set"><button class="sf-head" data-sf="open" data-id="${s.id}"><span class="sf-em">${F.em}</span><span style="flex:1;min-width:0;text-align:left"><b>${esc(s.titel||F.n)}</b><br>
+      <span class="small muted">${F.n} · ${st.n} ${s.fach==="englisch"?"Wörter":"Aufgaben"}${s.test_date?` · Test ${fDate(s.test_date)} (${inDays(s.test_date)})`:""}</span><br>
+      <span class="small">${st.seen?`<b>${st.ok} von ${st.n} sitzen</b>${st.bad?` · <span style="color:var(--warn)">${st.bad} zuletzt falsch</span>`:""}`:`<span class="muted">${esc(firstName())} hat noch nicht damit geübt</span>`}</span></span>${CHEV}</button>
+      <div class="bar sf-bar"><i style="width:${st.n?Math.round(st.ok/st.n*100):0}%;background:${COL[F.c]}"></i></div>
+      ${open?sfDetail(s):""}</div>`;};
+  return `<div class="sec"><div class="card stack-s"><h2 style="margin:0">Neuen Stoff einpflegen</h2>
+      <p class="small muted">Buchseite fotografieren, die KI macht Aufgaben daraus, ihr prüft sie – und ${esc(firstName())} übt sie ab dem nächsten Öffnen in Lern-Match. Mit Testtermin kommt der Stoff bis dahin bevorzugt dran.</p>
+      <button class="btn" data-sf="neu" style="margin-top:10px">📷 Neuen Stoff einpflegen</button></div></div>
+    ${SF.msg?`<p class="small" style="margin:12px 2px 0;color:var(--good)">${esc(SF.msg)}</p>`:""}
+    ${tests.length?`<div class="sec"><h2>Anstehende Tests</h2>${tests.map(row).join("")}</div>`:""}
+    <div class="sec"><h2>${tests.length?"Weiterer Stoff":"Eingepflegter Stoff"}</h2>${rest.length?rest.map(row).join(""):`<div class="empty">Noch nichts eingepflegt.</div>`}</div>`;
+}
+function sfDetail(s){
+  const it=(s.data&&s.data.items)||[];
+  const sorted=it.slice().sort((a,b)=>{const r=x=>{const t=itemState(s.fach,x);return t.bad?0:!t.seen?2:t.ok?3:1;};return r(a)-r(b);});
+  return `<div class="row-btn" style="margin-top:12px"><button class="btn ghost" data-sf="edit" data-id="${s.id}">✏️ Bearbeiten</button><button class="btn ghost" data-sf="mehr" data-id="${s.id}">📷 Seite dazu</button><button class="btn ghost" data-sf="archiv" data-id="${s.id}">Archivieren</button></div>
+    ${s.data&&s.data.erkannt?`<p class="tiny muted" style="margin-top:8px">${esc(s.data.erkannt)}</p>`:""}
+    <p class="tiny muted" style="margin-top:4px">Eingepflegt von ${esc(memberName(s.created_by)||"?")} am ${dLabel(s.created_at.slice(0,10))}</p>
+    <div style="margin-top:6px">${sorted.map(x=>{const t=itemState(s.fach,x);
+      const pill=s.fach==="englisch"?`<div class="pips">${[1,2,3,4,5].map(i=>`<i class="${t.s&&t.s.box>=i?"on":""}"></i>`).join("")}</div>`:status(t.s);
+      return `<div class="item"><div class="q small">${itemShow(s.fach,x)}${x.tipp?`<div class="tiny muted">${esc(x.tipp)}</div>`:""}${wrongLine("s-"+x.id)}</div>${pill}</div>`;}).join("")}</div>`;
+}
+function sfNeu(){
+  const tgt=SF.target?(S.sets||[]).find(s=>s.id===SF.target):null;
+  return `<div class="sec"><div class="card stack">
+    <div class="row1" style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${tgt?"Seite dazunehmen":"Neuer Stoff"}</h2><button class="btn ghost" data-sf="list">Abbrechen</button></div>
+    ${tgt?`<p class="small muted">Die neuen Aufgaben kommen zu „${esc(tgt.titel)}“ dazu.</p>`:`<div><div class="kicker">Fach</div><div class="chips" style="margin-top:6px">${Object.entries(FACH).map(([k,F])=>`<button class="chip ${SF.fach===k?"on":""}" data-sf="fach" data-v="${k}">${F.em} ${F.n}</button>`).join("")}</div></div>
+    <label class="stack-s" style="display:block"><span class="kicker">Thema (freiwillig)</span><input class="inp" data-sfi="thema" value="${esc(SF.thema)}" placeholder="${SF.fach==="englisch"?"z. B. Unit 4, S. 70–72":SF.fach==="mathe"?"z. B. Runden und Überschlagen":"z. B. Kommasetzung, Wortarten"}"></label>
+    <label class="stack-s" style="display:block"><span class="kicker">Testtermin (freiwillig)</span><input class="inp" type="date" data-sfi="test" value="${esc(SF.test)}" min="${today()}"><span class="tiny muted">Bis zu diesem Tag kommt der Stoff in jedem ${FACH[SF.fach].n}-Satz bevorzugt dran, dazu gibt es „Testaufgaben üben“.</span></label>`}
+    <label class="stack-s" style="display:block"><span class="kicker">Hinweis an die KI (freiwillig)</span><textarea class="inp" rows="2" data-sfi="notiz" placeholder="z. B. nur Aufgaben 3–6, Schwerpunkt das/dass, im Test kommt auch …">${esc(SF.notiz)}</textarea></label>
+    <div><div class="kicker">Fotos der Seiten</div>
+      <div class="sf-fotos">${SF.fotos.map((f,i)=>`<div class="sf-foto"><img src="data:image/jpeg;base64,${f}" alt="Foto ${i+1}"><button data-sf="fotoweg" data-i="${i}" aria-label="Foto entfernen">✕</button></div>`).join("")}
+        <label class="sf-add">📷<span>Foto</span><input type="file" accept="image/*" capture="environment" data-sffile hidden></label>
+        <label class="sf-add">🖼<span>Galerie</span><input type="file" accept="image/*" multiple data-sffile hidden></label></div>
+      <p class="tiny muted" style="margin-top:6px">Bis zu 8 Fotos. Ohne Foto erstellt die KI Aufgaben nur aus dem Thema.</p></div>
+    ${SF.err?`<p class="err">${esc(SF.err)}</p>`:""}
+    <button class="btn" data-sf="lesen" ${SF.busy?"disabled":""}>${SF.busy?`<span class="spin"></span> Die KI liest … das dauert bis zu einer Minute`:"✨ Aufgaben vorschlagen lassen"}</button>
+  </div></div>`;
+}
+/* Prüfen und bearbeiten: jedes Feld ist direkt änderbar */
+function sfField(i,f,v,ph,o){o=o||{};return o.area?`<textarea class="inp" rows="${o.rows||2}" data-sfd="${i}:${f}" placeholder="${esc(ph||"")}">${esc(v==null?"":v)}</textarea>`:`<input class="inp" ${o.type?`type="${o.type}" inputmode="numeric"`:""} data-sfd="${i}:${f}" value="${esc(v==null?"":v)}" placeholder="${esc(ph||"")}">`;}
+function sfOpts(i,x,lbl){return `<div class="tiny muted" style="margin-top:6px">${esc(lbl)}</div>${(x.optionen||[]).map((o,k)=>`<div class="sf-opt"><input type="radio" name="r${i}" data-sfr="${i}" value="${k}" ${k===x.richtig?"checked":""} aria-label="richtig"><input class="inp" data-sfd="${i}:opt:${k}" value="${esc(o)}">${x.optionen.length>2?`<button class="sf-x" data-sf="optweg" data-i="${i}" data-k="${k}" aria-label="Antwort entfernen">✕</button>`:""}</div>`).join("")}${(x.optionen||[]).length<4&&x.typ==="frage"?`<button class="chip" style="margin-top:6px" data-sf="optplus" data-i="${i}">+ Antwort</button>`:""}`;}
+function sfCard(i,x,fach,bad){
+  let body="";
+  if(x.typ==="vokabel"){const dup=IDX.words.find(w=>w.en[0]&&x.en&&x.en[0]&&w.en[0].toLowerCase()===String(x.en[0]).toLowerCase());
+    body=`<div class="sf-2">${sfField(i,"de",x.de,"Deutsch")}${sfField(i,"en",(x.en||[]).join(", "),"Englisch (Varianten mit Komma)")}</div>
+      ${sfField(i,"satz_de",x.satz_de,"Beispielsatz Deutsch, Wort in *Sternchen*")}${sfField(i,"satz_en",x.satz_en,"Beispielsatz Englisch, Wort in *Sternchen*")}${sfField(i,"merkhilfe",x.merkhilfe,"Merkhilfe")}
+      ${dup?`<p class="tiny muted">Gibt es schon in „${esc(dup.unit)}“ – ${esc(firstName())} übt es dann zweimal. Bei Bedarf löschen.</p>`:""}`;}
+  else if(x.typ==="zahl")body=`${sfField(i,"frage",x.frage,"Aufgabe",{area:1,rows:3})}<div class="sf-2">${sfField(i,"loesung",x.loesung,"Lösung (ganze Zahl)",{type:"number"})}${sfField(i,"einheit",x.einheit,"Einheit, z. B. cm")}</div>`;
+  else if(x.typ==="luecke")body=`<div class="sf-2">${sfField(i,"wort",x.wort,"ganzes Wort")}${sfField(i,"buchstaben",x.buchstaben,"fehlende Buchstaben")}</div>${sfOpts(i,x,"Auswahl für die Lücke – Punkt = richtig")}`;
+  else if(x.typ==="fehlerwort")body=`${sfOpts(i,x,"Drei Wörter – Punkt = das FALSCH geschriebene")}${sfField(i,"korrektur",x.korrektur,"so ist es richtig")}`;
+  else if(x.typ==="gross")body=`${sfField(i,"frage",x.frage,"Satz mit einem kleingeschriebenen Nomen",{area:1})}${sfOpts(i,x,"Drei Wörter aus dem Satz – Punkt = muss groß")}`;
+  else body=`${sfField(i,"frage",x.frage,"Frage (Lücke als ___)",{area:1})}${sfOpts(i,x,"Antworten – Punkt = richtig")}`;
+  return `<div class="card sf-card ${bad?"bad":""}"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span class="tiny muted"><b>${i+1}</b> · ${esc(TYPN[x.typ]||x.typ)}${x.bereich&&x.typ!=="vokabel"?` · ${esc(x.bereich)}`:""}</span><button class="sf-x" data-sf="weg" data-i="${i}" aria-label="Aufgabe löschen">🗑</button></div>
+    ${body}${x.typ!=="vokabel"?sfField(i,"tipp",x.tipp,"Tipp / Erklärung nach dem Antworten",{area:1}):""}${bad?`<p class="err">${esc(bad)}</p>`:""}</div>`;
+}
+function sfCheck(x){
+  const o=x.optionen||[];
+  if(x.typ==="vokabel")return !x.de?"Deutsch fehlt.":!(x.en||[]).length?"Englisch fehlt.":"";
+  if(x.typ==="zahl")return !x.frage?"Aufgabe fehlt.":!(Number.isInteger(+x.loesung)&&+x.loesung>=0&&x.loesung!=="")?"Die Lösung muss eine ganze Zahl ab 0 sein (Ziffernblock).":"";
+  if(o.some(v=>!String(v).trim()))return "Eine Antwort ist leer.";
+  if(new Set(o).size!==o.length)return "Zwei Antworten sind gleich.";
+  if(!(x.richtig>=0&&x.richtig<o.length))return "Bitte die richtige Antwort markieren.";
+  if(x.typ==="luecke")return !x.wort||!x.buchstaben?"Wort oder Buchstaben fehlen.":!x.wort.includes(x.buchstaben)?"Die Buchstaben kommen im Wort nicht vor.":o[x.richtig]!==x.buchstaben?"Die markierte Antwort muss genau den fehlenden Buchstaben entsprechen.":"";
+  if(x.typ==="fehlerwort")return !x.korrektur?"Richtige Schreibweise fehlt.":"";
+  if(!x.frage)return "Frage fehlt.";
+  return "";
+}
+function sfPruefen(){
+  const D=SF.draft,F=FACH[D.fach];
+  return `<div class="sec"><div class="card stack">
+    <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">${F.em} ${D.id?"Stoff bearbeiten":"Vorschlag prüfen"}</h2><button class="btn ghost" data-sf="list">Abbrechen</button></div>
+    ${D.erkannt?`<p class="small muted">${esc(D.erkannt)}</p>`:""}
+    ${D.hinweis?`<div class="lw-banner small">💡 ${esc(D.hinweis)}</div>`:""}
+    ${D.verworfen?`<p class="tiny muted">${D.verworfen} Vorschläge hat die App aussortiert, weil sie nicht eindeutig waren.</p>`:""}
+    <label class="stack-s" style="display:block"><span class="kicker">Titel</span><input class="inp" data-sfi="d:titel" value="${esc(D.titel)}"></label>
+    <label class="stack-s" style="display:block"><span class="kicker">Testtermin</span><input class="inp" type="date" data-sfi="d:test" value="${esc(D.test||"")}"></label>
+    <p class="small"><b>Bitte jede Aufgabe kurz prüfen.</b> Die KI kann sich irren – ändern, löschen oder so lassen.</p></div></div>
+    ${D.items.map((x,i)=>sfCard(i,x,D.fach,SF.showErr?sfCheck(x):"")).join("")}
+    ${D.items.length?"":`<div class="empty" style="margin-top:14px">Keine Aufgaben.</div>`}
+    <div class="sec stack">${D.fach!=="englisch"?`<div class="chips">${(D.fach==="mathe"?["zahl","frage"]:["frage","luecke","fehlerwort","gross"]).map(t=>`<button class="chip" data-sf="plus" data-t="${t}">+ ${TYPN[t]}</button>`).join("")}</div>`:`<button class="chip" data-sf="plus" data-t="vokabel">+ Vokabel</button>`}
+    ${SF.err?`<p class="err">${esc(SF.err)}</p>`:""}
+    <button class="btn" data-sf="speichern" ${SF.busy||!D.items.length?"disabled":""}>${SF.busy?"Speichere …":`✓ ${D.items.length} ${D.fach==="englisch"?"Wörter":"Aufgaben"} speichern`}</button>
+    <p class="tiny muted" style="text-align:center">${esc(firstName())} bekommt sie beim nächsten Öffnen von Lern-Match.</p></div>`;
+}
+function blankItem(t,bereich){const b={typ:t,bereich:bereich||"",tipp:"",id:newId()};
+  if(t==="vokabel")return Object.assign(b,{de:"",en:[],notiz:"",satz_de:"",satz_en:"",merkhilfe:""});
+  if(t==="zahl")return Object.assign(b,{frage:"",loesung:"",einheit:""});
+  if(t==="luecke")return Object.assign(b,{wort:"",buchstaben:"",optionen:["",""],richtig:0});
+  if(t==="fehlerwort")return Object.assign(b,{optionen:["","",""],richtig:0,korrektur:""});
+  return Object.assign(b,{frage:"",optionen:["","",""],richtig:0});}
+/* Fotos verkleinern (längste Seite 1600 px, JPEG), damit sie schnell hochgehen */
+function shrink(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file),img=new Image();
+  img.onload=()=>{const k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.82).split(",")[1]);};
+  img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Foto konnte nicht gelesen werden."));};img.src=url;});}
+async function loadSets(){S.sets=await FS.rest("/rest/v1/learn_sets?select=id,fach,titel,test_date,data,archived,created_by,created_at,updated_at&order=created_at.desc").catch(()=>S.sets||[]);}
+function sfToItems(items){return items.map(x=>{const y=Object.assign({},x);
+  if(y.typ==="vokabel"&&typeof y.en==="string")y.en=y.en.split(",").map(s=>s.trim()).filter(Boolean);
+  if(y.typ==="zahl")y.loesung=Number(y.loesung);
+  ["frage","wort","buchstaben","korrektur","de","tipp","einheit","satz_de","satz_en","merkhilfe"].forEach(k=>{if(typeof y[k]==="string")y[k]=y[k].trim();});
+  if(Array.isArray(y.optionen))y.optionen=y.optionen.map(o=>String(o).trim());
+  return y;});}
+async function sfClick(b){
+  const a=b.dataset.sf;if(!a)return false;
+  const D=SF.draft,i=+b.dataset.i;
+  if(a==="neu"){Object.assign(SF,{mode:"neu",target:null,thema:"",notiz:"",test:"",fotos:[],err:null,msg:null});render();scrollTo(0,0);}
+  else if(a==="mehr"){const s=S.sets.find(x=>x.id===b.dataset.id);Object.assign(SF,{mode:"neu",target:s.id,fach:s.fach,thema:s.titel,notiz:"",test:s.test_date||"",fotos:[],err:null,msg:null});render();scrollTo(0,0);}
+  else if(a==="list"){if(SF.mode==="pruefen"&&!SF.draft.id&&SF.draft.items.length&&!confirmLeave())return true;Object.assign(SF,{mode:"list",draft:null,err:null,showErr:false,target:null});render();scrollTo(0,0);}
+  else if(a==="fach"){SF.fach=b.dataset.v;render();}
+  else if(a==="open"){SF.open=SF.open===b.dataset.id?null:b.dataset.id;SF.msg=null;render();}
+  else if(a==="fotoweg"){SF.fotos.splice(i,1);render();}
+  else if(a==="edit"){const s=S.sets.find(x=>x.id===b.dataset.id);SF.draft={id:s.id,fach:s.fach,titel:s.titel,test:s.test_date||"",items:JSON.parse(JSON.stringify(s.data.items||[])),erkannt:"",hinweis:""};SF.mode="pruefen";SF.err=null;SF.showErr=false;render();scrollTo(0,0);}
+  else if(a==="archiv"){const s=S.sets.find(x=>x.id===b.dataset.id);
+    try{await FS.rest("/rest/v1/learn_sets?id=eq."+s.id,{method:"PATCH",body:{archived:true}});s.archived=true;SF.open=null;SF.msg=`„${s.titel}“ ist archiviert und kommt in Lern-Match nicht mehr dran.`;}catch(e){SF.msg="Archivieren ging nicht: "+e.message;}render();}
+  else if(a==="weg"){D.items.splice(i,1);render();}
+  else if(a==="optweg"){const x=D.items[i],k=+b.dataset.k;x.optionen.splice(k,1);if(x.richtig===k)x.richtig=-1;else if(x.richtig>k)x.richtig--;render();}
+  else if(a==="optplus"){D.items[i].optionen.push("");render();}
+  else if(a==="plus"){const last=D.items[D.items.length-1];D.items.push(blankItem(b.dataset.t,last&&last.bereich));render();setTimeout(()=>{const c=document.querySelectorAll(".sf-card");c[c.length-1].scrollIntoView({behavior:"smooth",block:"center"});},50);}
+  else if(a==="lesen"){
+    if(!SF.fotos.length&&!SF.thema.trim()&&!SF.notiz.trim()){SF.err="Bitte ein Foto aufnehmen oder ein Thema eintragen.";render();return true;}
+    SF.busy=true;SF.err=null;render();
+    try{const tgt=SF.target?S.sets.find(x=>x.id===SF.target):null;
+      const r=await FS.fn("lernstoff-foto",{fach:SF.fach,thema:SF.thema,notiz:SF.notiz,test:!!SF.test,bilder:SF.fotos.map(d=>({typ:"image/jpeg",daten:d}))});
+      const items=(r.aufgaben||[]).map(x=>Object.assign({id:newId()},x));
+      if(!items.length){SF.err=r.hinweis||"Die KI hat keine passenden Aufgaben gefunden. Anderes Foto oder genaueres Thema versuchen?";}
+      else{SF.draft=tgt?{id:tgt.id,fach:tgt.fach,titel:tgt.titel,test:tgt.test_date||"",items:JSON.parse(JSON.stringify(tgt.data.items||[])).concat(items),erkannt:r.erkannt,hinweis:r.hinweis,verworfen:r.verworfen,neu:items.length}
+          :{fach:SF.fach,titel:r.titel||SF.thema||FACH[SF.fach].n,test:SF.test,items,erkannt:r.erkannt,hinweis:r.hinweis,verworfen:r.verworfen};
+        SF.mode="pruefen";SF.showErr=false;SF.fotos=[];}
+    }catch(e){SF.err=navigator.onLine===false||e instanceof TypeError?"Gerade kein Internet.":e.message;}
+    SF.busy=false;render();scrollTo(0,0);}
+  else if(a==="speichern"){
+    D.items=sfToItems(D.items);const bad=D.items.map(sfCheck);
+    if(bad.some(Boolean)){SF.showErr=true;SF.err=`Bitte ${bad.filter(Boolean).length} markierte Aufgabe(n) korrigieren oder löschen.`;render();const c=document.querySelector(".sf-card.bad");if(c)c.scrollIntoView({behavior:"smooth",block:"center"});return true;}
+    SF.busy=true;SF.err=null;render();
+    const body={fach:D.fach,titel:(D.titel||"").trim()||FACH[D.fach].n,test_date:D.test||null,data:{items:D.items,erkannt:D.erkannt||((S.sets.find(x=>x.id===D.id)||{}).data||{}).erkannt||""}};
+    try{
+      if(D.id)await FS.rest("/rest/v1/learn_sets?id=eq."+D.id,{method:"PATCH",body});
+      else{const m=FS.member()||S.me;await FS.rest("/rest/v1/learn_sets",{method:"POST",body:Object.assign(body,{family_id:m.family_id,created_by:m.id}),headers:{Prefer:"return=minimal"}});}
+      await loadSets();
+      SF.msg=`Gespeichert: „${body.titel}“ mit ${D.items.length} ${D.fach==="englisch"?"Wörtern":"Aufgaben"}.${body.test_date?` Bis zum Test am ${fDate(body.test_date)} kommt der Stoff bevorzugt dran.`:""}`;
+      Object.assign(SF,{mode:"list",draft:null,showErr:false,target:null,open:null});
+    }catch(e){SF.err="Speichern ging nicht: "+e.message;}
+    SF.busy=false;render();scrollTo(0,0);}
+  return true;
+}
+function confirmLeave(){try{return window.confirm("Vorschlag verwerfen?");}catch(e){return true;}}
+/* Eingaben direkt in den Entwurf schreiben, ohne neu zu zeichnen */
+function sfInput(e){
+  const t=e.target;
+  if(t.dataset.sfi){const k=t.dataset.sfi;if(k.startsWith("d:")){const f=k.slice(2);SF.draft[f]=t.value;}else SF[k]=t.value;return true;}
+  if(t.dataset.sfd){const [i,f,k]=t.dataset.sfd.split(":"),x=SF.draft.items[+i];if(f==="opt")x.optionen[+k]=t.value;else x[f]=t.value;return true;}
+  return false;
+}
+async function sfChange(e){
+  const t=e.target;
+  if(t.matches("[data-sfr]")){SF.draft.items[+t.dataset.sfr].richtig=+t.value;return true;}
+  if(t.matches("[data-sffile]")){const files=[...t.files].slice(0,8-SF.fotos.length);SF.err=null;
+    for(const f of files){try{SF.fotos.push(await shrink(f));}catch(x){SF.err=x.message;}}
+    if(t.files.length>files.length)SF.err="Höchstens 8 Fotos auf einmal.";render();return true;}
+  return false;
+}
+
 function header(){
   const tm=S.loaded?S.loaded.toLocaleTimeString("de-DE",{hour:"2-digit",minute:"2-digit"}):"";
   const lastSync=Object.entries(S.P).filter(([k])=>k!=="lernweg").map(([,r])=>r.updated_at).sort().pop();
   const ago=lastSync?new Date(lastSync).toLocaleString("de-DE",{weekday:"short",day:"numeric",month:"numeric",hour:"2-digit",minute:"2-digit"}):null;
   const fam=S.tab==="weg"||S.tab==="manifest";
-  const title=S.tab==="weg"?(KID()?"Dein Lernweg":"Unser Lernweg"):S.tab==="manifest"?"Unser Manifest":KID()?({heute:"Mein Stand",aufgaben:"Meine Aufgaben",entwicklung:"Meine Entwicklung"}[S.tab]):esc(S.kid.display_name);
+  const title=S.tab==="weg"?(KID()?"Dein Lernweg":"Unser Lernweg"):S.tab==="manifest"?"Unser Manifest":S.tab==="stoff"?"Lernstoff":KID()?({heute:"Mein Stand",aufgaben:"Meine Aufgaben",entwicklung:"Meine Entwicklung"}[S.tab]):esc(S.kid.display_name);
   return `<header class="top"><div class="row1"><div><div class="kicker">${fam?"Lernweg · Familie":KID()?"Lernweg · "+esc(S.kid.display_name):"Lernweg · Eltern-Cockpit"}</div><h1>${title}</h1></div>
     <button class="btn ghost" data-act="reload" aria-label="Neu laden">↻ ${tm}</button></div>
     ${S.me&&S.me.role==="parent"?(S.preview?`<div class="lw-banner small row-btn" style="justify-content:space-between;margin-top:10px"><span>👁 <b>Vorschau:</b> So sieht ${firstName()} die Seite.</span><button class="btn sm" data-act="preview">Vorschau beenden</button></div>`:`<button class="chip" style="margin-top:10px" data-act="preview">👁 Als ${firstName()} ansehen</button>`):""}
@@ -1193,9 +1411,10 @@ function render(){
   if(!FS.session()){tabs.hidden=true;app.innerHTML=vLogin();return;}
   if(S.err&&!S.kid){tabs.hidden=true;app.innerHTML=`<div class="login card stack"><h2>Lernweg</h2><p class="err">${esc(S.err)}</p><button class="btn" data-act="reload">Nochmal versuchen</button><button class="btn ghost" data-act="out">Abmelden</button></div>`;return;}
   if(!S.kid){tabs.hidden=true;app.innerHTML=`<p class="muted" style="margin-top:30vh;text-align:center"><span class="spin"></span></p>`;return;}
-  tabs.hidden=false;tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
+  tabs.hidden=false;const st=tabs.querySelector('[data-tab="stoff"]');if(st)st.hidden=KID();if(KID()&&S.tab==="stoff")S.tab="heute";
+  tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.tab===S.tab));
   const hl=tabs.querySelector('[data-l="heute"]');if(hl)hl.textContent=KID()?"Mein Stand":"Überblick";
-  const v={weg:vWeg,manifest:vManifest,heute:vHeute,aufgaben:vAufgaben,entwicklung:vEntwicklung}[S.tab]||vHeute;
+  const v={weg:vWeg,manifest:vManifest,heute:vHeute,aufgaben:vAufgaben,stoff:vStoff,entwicklung:vEntwicklung}[S.tab]||vHeute;
   app.innerHTML=header()+(S.err?`<p class="err" style="margin:6px 0">${esc(S.err)}</p>`:"")+v()+`<p class="tiny muted" style="text-align:center;margin-top:28px">Angemeldet als ${esc((FS.member()||{}).display_name||"")} · <button data-act="out" style="background:none;border:0;padding:0;text-decoration:underline;color:inherit;font-size:inherit;cursor:pointer">Abmelden</button></p>`;
 }
 function vLogin(){
@@ -1219,7 +1438,7 @@ async function boot(){
     const all=await FS.familyMembers();S.members=all||[];S.kids=m.role==="child"?S.members.filter(x=>x.id===m.id):S.members.filter(x=>x.role==="child");
     if(!S.kids.length){S.err="In der Familie ist noch kein Kind angelegt.";render();return;}
     const keep=S.kid&&S.kids.find(k=>k.id===S.kid.id);S.kid=keep||S.kids[0];
-    await loadKid();
+    await Promise.all([loadKid(),loadSets()]);
   }catch(e){S.err=navigator.onLine===false||e instanceof TypeError?"Gerade kein Internet.":"Laden fehlgeschlagen: "+e.message;}
   render();
 }
@@ -1227,6 +1446,7 @@ async function boot(){
 document.addEventListener("click",async e=>{
   const b=e.target.closest("button,[data-tab],summary");if(!b)return;
   if(b.matches("summary")){const d=b.parentElement;if(d.dataset.k)setTimeout(()=>{S.open[d.dataset.k]=d.open;},0);return;}
+  if(b.dataset.sf){await sfClick(b);return;}
   if(lwClick(b))return;
   const tab=b.dataset.tab,sub=b.dataset.sub,go=b.dataset.go;
   if(tab){S.tab=tab;S.edit=null;S.hist=null;S.lwMsg=null;try{localStorage.setItem("cockpit-tab",tab);}catch(x){}render();scrollTo(0,0);return;}
@@ -1243,7 +1463,7 @@ document.addEventListener("submit",e=>{
   S.mail=$("#mail").value;const pw=$("#pw").value;S.busy=true;S.loginErr=null;render();
   FS.signIn(S.mail,pw).then(()=>{S.busy=false;boot();}).catch(err=>{S.busy=false;S.loginErr=err.message;render();});
 });
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.loaded&&Date.now()-S.loaded>5*60e3)boot();});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.loaded&&Date.now()-S.loaded>5*60e3&&!(S.tab==="stoff"&&SF.mode!=="list"))boot();});
 boot();
 })();
 </script>
