@@ -1204,7 +1204,7 @@ const DE_KIDTIPS={doppel:"Sprich das Wort langsam. Ist der Selbstlaut kurz (Pupp
    ein Elternteil prüft und ändert jede Aufgabe → gespeichert in learn_sets. Lern-Match lädt den Stoff beim nächsten Öffnen
    (familien-stoff.js). Steht ein Testtermin dabei, kommt der Stoff bis dahin bevorzugt dran. */
 const FACH={deutsch:{n:"Deutsch",em:"✏️",c:"d"},englisch:{n:"Englisch",em:"🇬🇧",c:"e"},mathe:{n:"Mathe",em:"🔢",c:"m"}};
-const TYPN={frage:"Auswahlfrage",luecke:"Lückenwort",fehlerwort:"Fehlerwort finden",gross:"Groß oder klein",zahl:"Rechenaufgabe",vokabel:"Vokabel",geschichte:"Text mit Fragen"};
+const TYPN={frage:"Auswahlfrage",luecke:"Lückenwort",fehlerwort:"Fehlerwort finden",gross:"Groß oder klein",zahl:"Rechenaufgabe",vokabel:"Vokabel",geschichte:"Text mit Fragen",schreiben:"Satz schreiben"};
 const SF={mode:"list",fach:"deutsch",art:"vokabeln",thema:"",fokus:"",test:"",fotos:[],busy:false,err:null,draft:null,open:null,msg:null};
 const isEa=s=>s.fach==="englisch"&&(s.art||(s.data&&s.data.art))==="aufgaben";
 const fachLabel=s=>FACH[s.fach].n+(s.fach==="englisch"?(isEa(s)?" · Aufgaben":" · Vokabeln"):"");
@@ -1226,6 +1226,7 @@ function setStand(s){const it=(s.data&&s.data.items)||[];let ok=0,seen=0,bad=0;i
 function itemShow(fach,x){
   if(x.typ==="geschichte")return `<b>📖 ${esc(x.frage||"Text")}</b> <span class="tiny muted">(${(x.fragen||[]).length} Fragen)</span><div class="tiny muted">${esc(String(x.text||"").slice(0,140))}${String(x.text||"").length>140?" …":""}</div>${(x.fragen||[]).map(f=>`<div class="tiny">• ${esc(f.frage)} → <span class="ans">${esc((f.optionen||[])[f.richtig]||"")}</span></div>`).join("")}`;
   if(x.typ==="vokabel")return `<b>${esc((x.en||[]).join(" / "))}</b> <span class="muted">– ${esc(x.de)}</span>${x.satz_en?`<div class="tiny muted">${esc(x.satz_en.replace(/\*/g,""))}</div>`:""}`;
+  if(x.typ==="schreiben")return `${esc(x.frage||"").replace(/\n/g," · ")} → <span class="ans">${esc((x.antworten||[]).join(" / "))}</span>`;
   if(x.typ==="zahl")return `${esc(x.frage)} → <span class="ans">${esc(x.loesung)}${x.einheit?" "+esc(x.einheit):""}</span>`;
   if(x.typ==="luecke"){const i=x.wort.indexOf(x.buchstaben);return `Lückenwort: ${esc(x.wort.slice(0,i))}<span class="ans">${esc(x.buchstaben)}</span>${esc(x.wort.slice(i+x.buchstaben.length))} <span class="tiny muted">(Auswahl: ${esc(x.optionen.join(" / "))})</span>`;}
   if(x.typ==="fehlerwort")return `${esc(x.optionen.join(" · "))} → falsch: <s>${esc(x.optionen[x.richtig])}</s>, richtig: <span class="ans">${esc(x.korrektur)}</span>`;
@@ -1297,6 +1298,7 @@ function sfCard(i,x,fach,bad){
       ${(x.fragen||[]).map((f,j)=>`<div class="sf-sub"><div style="display:flex;justify-content:space-between;align-items:center"><span class="tiny muted"><b>Frage ${j+1}</b></span>${x.fragen.length>1?`<button class="sf-x" data-sf="fweg" data-i="${i}" data-j="${j}" aria-label="Frage löschen">✕</button>`:""}</div>
         ${sfField(i,"fq:"+j+":frage",f.frage,"Frage")}${sfOpts(i,Object.assign({typ:"frage"},f),"Antworten – Punkt = richtig",j)}${sfField(i,"fq:"+j+":tipp",f.tipp,"Tipp: wo steht die Antwort?",{area:1})}</div>`).join("")}
       <button class="chip" data-sf="fplus" data-i="${i}">+ Frage</button>`;
+  else if(x.typ==="schreiben")body=`${sfField(i,"frage",x.frage,"Aufgabe",{area:1,rows:3})}${sfField(i,"antworten",(x.antworten||[]).join("\n"),"Richtige Antworten – eine pro Zeile",{area:1,rows:3})}`;
   else if(x.typ==="zahl")body=`${sfField(i,"frage",x.frage,"Aufgabe",{area:1,rows:3})}<div class="sf-2">${sfField(i,"loesung",x.loesung,"Lösung (ganze Zahl)",{type:"number"})}${sfField(i,"einheit",x.einheit,"Einheit, z. B. cm")}</div>`;
   else if(x.typ==="luecke")body=`<div class="sf-2">${sfField(i,"wort",x.wort,"ganzes Wort")}${sfField(i,"buchstaben",x.buchstaben,"fehlende Buchstaben")}</div>${sfOpts(i,x,"Auswahl für die Lücke – Punkt = richtig")}`;
   else if(x.typ==="fehlerwort")body=`${sfOpts(i,x,"Drei Wörter – Punkt = das FALSCH geschriebene")}${sfField(i,"korrektur",x.korrektur,"so ist es richtig")}`;
@@ -1308,6 +1310,7 @@ function sfCard(i,x,fach,bad){
 function sfCheck(x){
   if(x.typ==="geschichte"){if(!String(x.text||"").trim())return "Der Text fehlt.";if(!(x.fragen||[]).length)return "Mindestens eine Frage.";
     for(let j=0;j<x.fragen.length;j++){const e=sfCheck(Object.assign({typ:"frage"},x.fragen[j]));if(e)return `Frage ${j+1}: ${e}`;}return "";}
+  if(x.typ==="schreiben")return !x.frage?"Aufgabe fehlt.":!(x.antworten||[]).length?"Mindestens eine richtige Antwort.":"";
   const o=x.optionen||[];
   if(x.typ==="vokabel")return !x.de?"Deutsch fehlt.":!(x.en||[]).length?"Englisch fehlt.":"";
   if(x.typ==="zahl")return !x.frage?"Aufgabe fehlt.":!(Number.isInteger(+x.loesung)&&+x.loesung>=0&&x.loesung!=="")?"Die Lösung muss eine ganze Zahl ab 0 sein (Ziffernblock).":"";
@@ -1420,7 +1423,7 @@ function sfInput(e){
   if(t.dataset.sfi){const k=t.dataset.sfi;if(k.startsWith("d:")){const f=k.slice(2);SF.draft[f]=t.value;}else SF[k]=t.value;return true;}
   if(t.dataset.sfd){let p=t.dataset.sfd.split(":"),x=SF.draft.items[+p[0]];p=p.slice(1);
     if(p[0]==="fq"){x=x.fragen[+p[1]];p=p.slice(2);}
-    if(p[0]==="opt")x.optionen[+p[1]]=t.value;else x[p[0]]=t.value;return true;}
+    if(p[0]==="opt")x.optionen[+p[1]]=t.value;else if(p[0]==="antworten")x.antworten=t.value.split("\n").map(v=>v.trim()).filter(Boolean);else x[p[0]]=t.value;return true;}
   return false;
 }
 async function sfChange(e){
