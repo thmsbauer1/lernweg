@@ -688,9 +688,15 @@ function secLesen(sn){
       return `<div class="skill"><div class="nm">${f.nr}. ${esc(f.titel)}</div><span class="pill ${st.geloest?"ok":""}">${st.geloest?"gelöst":done?done+" von "+f.kapitel.length+" Kapiteln":"noch nicht begonnen"}</span>
         ${q[1]?`<div class="meta"><div class="bar"><i style="width:${pct(q[0],q[1])}%;background:var(--r)"></i></div><span style="min-width:120px;text-align:right">${q[0]} von ${q[1]} Fragen auf Anhieb</span></div>`:""}</div>`;}).join("")}</div></div>`;
 }
+/* Tests aus eingepflegtem Stoff (Lernweg → Stoff, mit Testtermin) – laufen in Lern-Match, hier nur der Stand */
+function stoffTestSets(){return (typeof sfSets==="function"?sfSets():[]).filter(s=>s.test_date&&daysTo(s.test_date)>=0).sort((a,b)=>a.test_date<b.test_date?-1:1);}
+function stoffTestRows(){return stoffTestSets().map(s=>{const st=setStand(s),F=FACH[s.fach]||{n:s.fach,c:"b"};
+  return `<div class="skill"><div class="nm">${esc(F.n)}: ${esc(s.titel||"")}</div><span class="small muted">Test am ${dLabel(s.test_date)} · in Lern-Match</span>
+    <div class="meta"><div class="bar"><i style="width:${pct(st.ok,st.n||1)}%;background:${COL[F.c]||"var(--b)"}"></i></div><span style="min-width:120px;text-align:right">${st.ok} von ${st.n} sitzen · ${st.seen} gesehen</span></div></div>`;}).join("");}
 function secTests(){
-  if(!C.tests.length)return"";
-  return `<div class="sec"><h2>Testtrainer</h2><div class="card">${C.tests.map(t=>{const d=TT(t.ordner),T=C.testData[t.ordner],ids=T?T.stationen.flatMap(s=>s.karten.map(k=>k.id)):[];
+  const sr=stoffTestRows();
+  if(!C.tests.length&&!sr)return"";
+  return `<div class="sec"><h2>Tests</h2><div class="card">${sr}${C.tests.map(t=>{const d=TT(t.ordner),T=C.testData[t.ordner],ids=T?T.stationen.flatMap(s=>s.karten.map(k=>k.id)):[];
     if(!d)return `<div class="skill"><div class="nm">${esc(t.fach)}: ${esc(t.titel)}</div><span class="small muted">${dLabel(t.datum)}</span><div class="meta">Noch kein Stand im Familienspeicher.</div></div>`;
     const c=d.cards||{},sicher=ids.filter(id=>(c[id]||{}).box>=2).length,seen=ids.filter(id=>(c[id]||{}).seen).length;
     return `<div class="skill"><div class="nm">${esc(t.fach)}: ${esc(t.titel)}</div><span class="small muted">Test am ${dLabel(t.datum)}</span>
@@ -779,8 +785,10 @@ function cardHTML(k,sk){
   }
 }
 function aTests(){
-  if(!C.tests.length)return '<div class="empty" style="margin-top:14px">Noch keine Tests angelegt.</div>';
-  return C.tests.map(t=>{const T=C.testData[t.ordner],d=TT(t.ordner)||{},c=d.cards||{},stS=d.st||{};
+  const sr=stoffTestRows();
+  const top=sr?`<div class="sec"><h2>Tests in Lern-Match</h2><div class="card">${sr}</div><p class="small muted" style="margin:8px 2px 0">Die einzelnen Aufgaben und was zuletzt falsch war: unter <button class="chip" data-tab="stoff">Stoff</button></p></div>`:"";
+  if(!C.tests.length)return top||'<div class="empty" style="margin-top:14px">Noch keine Tests angelegt.</div>';
+  return top+C.tests.map(t=>{const T=C.testData[t.ordner],d=TT(t.ordner)||{},c=d.cards||{},stS=d.st||{};
     if(!T)return `<div class="sec"><div class="empty">${esc(t.titel)}: Inhalte nicht ladbar.</div></div>`;
     return `<div class="sec"><h2>${esc(t.fach)}: ${esc(t.titel)} <span class="small muted" style="font-weight:400">· ${esc(t.app||"")} · Test am ${dLabel(t.datum)}</span></h2><div class="card">
       ${T.stationen.map((s,i)=>`<details data-k="t-${t.ordner}-${s.id}" ${S.open["t-"+t.ordner+"-"+s.id]?"open":""}><summary><span><b>Station ${i+1}: ${esc(s.name)}</b><br><span class="small muted">${s.karten.length} Karten${stS[s.id]?` · ${stS[s.id].runs} Runden`:""}</span></span>${CHEV}</summary>
